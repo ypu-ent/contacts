@@ -30,7 +30,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mpick{position:relative;font-size:12.5px;font-weight:700;color:var(--accd);border:1px solid var(--line);border-radius:16px;padding:3px 10px;cursor:pointer;white-space:nowrap}
 .mpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 .kt.ex{background:var(--soft)}
-.frm.v{width:auto;height:min(78%,400px);aspect-ratio:55/91}.cam .camrot{position:absolute;top:44px;right:10px;background:rgba(0,0,0,.55);color:#fff;border-color:rgba(255,255,255,.6)}
+.frm.v{width:auto;height:min(90%,560px);aspect-ratio:55/91}.cam.live .frm:not(.v){width:min(94%,620px)}.cam.live{height:min(72vh,600px)}.cam .camrot{position:absolute;top:44px;right:10px;background:rgba(0,0,0,.55);color:#fff;border-color:rgba(255,255,255,.6)}
+.cfrow{display:flex;gap:10px;align-items:stretch;margin-bottom:10px}.cfimg{width:38%;max-height:150px;object-fit:contain;border-radius:8px;background:var(--soft);border:1px solid var(--line)}.cfimg[src='']{display:none}.aibar{flex:1;display:flex;align-items:center;gap:8px;margin:0}.spin{flex:none;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ai);border-radius:50%;animation:spn .8s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -589,6 +590,7 @@ async function openScan(){
     if(v==='cam')$('#fCam').click();if(v==='pick'){stopCam();$('#fPick').click()}};
   const rot=$('#rot');if(rot)rot.onclick=e=>{e.stopPropagation();scan.vert=!scan.vert;$('#frm').classList.toggle('v',scan.vert);rot.textContent=scan.vert?'▯ 縦向き':'▭ 横向き';scan.reset&&scan.reset()};
   if(live&&can)startCam();
+  try{fetch(CFG.GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:'{"action":"ping"}'}).catch(()=>{})}catch(_){}
 }
 /* カメラ：枠の中が「止まっていて」「くっきり」した状態が少し続いたら自動で撮影 */
 function stopCam(){if(scan.timer)clearInterval(scan.timer);scan.timer=null;if(scan.stream){scan.stream.getTracks().forEach(t=>t.stop());scan.stream=null}}
@@ -601,9 +603,9 @@ async function startCam(){
   let prev=null,good=0;
   const crop=()=>{const box=$('#camBox').getBoundingClientRect(),fr=$('#frm').getBoundingClientRect();const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
     const sc=Math.max(box.width/vw,box.height/vh),ox=(box.width-vw*sc)/2,oy=(box.height-vh*sc)/2;
-    let x=(fr.left-box.left-ox)/sc,y=(fr.top-box.top-oy)/sc,w=fr.width/sc,h=fr.height/sc;const mx=w*.12,my=h*.12;
+    let x=(fr.left-box.left-ox)/sc,y=(fr.top-box.top-oy)/sc,w=fr.width/sc,h=fr.height/sc;const mx=w*.2,my=h*.2;
     x=Math.max(0,x-mx);y=Math.max(0,y-my);w=Math.min(vw-x,w+2*mx);h=Math.min(vh-y,h+2*my);return {x,y,w,h}};
-  const shoot=()=>{const c=crop();if(!c)return;const cv=document.createElement('canvas');const k=Math.min(1,1400/Math.max(c.w,c.h));cv.width=Math.round(c.w*k);cv.height=Math.round(c.h*k);
+  const shoot=()=>{const c=crop();if(!c)return;const cv=document.createElement('canvas');const k=Math.min(1,1100/Math.max(c.w,c.h));cv.width=Math.round(c.w*k);cv.height=Math.round(c.h*k);
     cv.getContext('2d').drawImage(v,c.x,c.y,c.w,c.h,0,0,cv.width,cv.height);stopCam();$('#frm').classList.add('ok');
     cv.toBlob(b=>{scan.queue=[[b]];scan.i=0;readCard()},'image/jpeg',.88)};
   $('#shot').onclick=shoot;
@@ -620,25 +622,28 @@ async function startCam(){
 }
 $('#fCam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){scan.queue=[fs];scan.i=0;readCard()}};
 $('#fPick').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){scan.queue=fs.map(f=>[f]);scan.i=0;readCard()}};
-function toJpeg64(blob){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(blob);im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('画像を読み込めませんでした'));im.src=u})}
+function toJpeg64(blob){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(blob);im.onload=()=>{const k=Math.min(1,1100/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('画像を読み込めませんでした'));im.src=u})}
 async function readCard(){
-  const imgs=scan.queue[scan.i];const url=URL.createObjectURL(imgs[0]);
-  scan.abort=new AbortController();
-  openM(`<h2>読み取り中…${scan.queue.length>1?`（${scan.i+1} / ${scan.queue.length}）`:''}</h2>
-   <div class="cam"><div class="frm ok"><i></i><i></i><i></i><i></i><img alt="撮影した名刺" src="${url}"></div><div class="scanl"></div><div class="camt" style="bottom:16px">✓ 撮影しました　AIで項目を判定しています</div></div>
-   <p class="note">10秒ほどかかります。</p>
-   <div class="acts"><button class="btn" data-x="stop">中止</button></div>`);
-  $('#dlg').onclick=e=>{if(e.target.dataset.x==='stop'){scan.abort.abort();openScan()}};
+  const imgs=scan.queue[scan.i];if(scan.url)URL.revokeObjectURL(scan.url);scan.url=URL.createObjectURL(imgs[0]);
+  if(scan.abort)scan.abort.abort();const my=scan.abort=new AbortController();
+  scan.pending=true;scan.touched=false;scan.tabPick=null;
+  showConfirm({},null,true);
   try{
     const b64=await Promise.all(imgs.slice(0,2).map(toJpeg64));
-    const j=await api('readCard',{images:b64});if(scan.abort.signal.aborted)return;
-    URL.revokeObjectURL(url);showConfirm(j.card||{});
+    const j=await api('readCard',{images:b64});
+    if(my.signal.aborted||scan.abort!==my||!$('#af'))return;
+    scan.pending=false;
+    if(!scan.touched)showConfirm(j.card||{},scan.tabPick||null);else fillCard(j.card||{});
   }catch(e){
-    if(scan.abort.signal.aborted)return;
-    const msg=errText(e)||'読み取りに失敗しました。もう一度お試しください';
-    openM(`<h2>読み取れませんでした</h2><div class="box warnb">${esc(msg)}</div><div class="acts"><button class="btn" data-x="man">手入力にする</button><button class="btn p" data-x="re">撮り直す</button></div>`);
-    $('#dlg').onclick=ev=>{const x=ev.target.dataset.x;if(x==='re')openScan();if(x==='man'){closeM();addDialog()}};
+    if(my.signal.aborted||scan.abort!==my)return;scan.pending=false;
+    const b=$('#aiBar');if(b){b.className='box warnb aibar';b.textContent='AIで読み取れませんでした：'+errText(e)+'　そのまま手入力で追加できます'}
   }
+}
+function fillCard(j){
+  const root=$('#af'),tab=$('#ctab')&&$('#ctab').value;if(!root||!TB[tab])return;
+  const {d,ai,chk}=mapCard(tab,j);let n=0;
+  Object.entries(d).forEach(([k,v])=>{if(!ai.has(k))return;const el=root.querySelector(`[name="${CSS.escape(k)}"]`);if(el&&!el.value.trim()&&v){el.value=v;const fl=el.closest('.fl');if(fl)fl.classList.add(chk.has(k)?'chk':'ai');n++}});
+  const b=$('#aiBar');if(b){b.className='box aibar';b.textContent=n?`✨ AIの読み取り結果を空いている欄に入れました（${n}項目）`:'✨ AIの読み取りが終わりました（空いている欄はありませんでした）'}
 }
 function mapCard(tab,j){
   const s=v=>String(v||'').trim(),name=[s(j.sei),s(j.mei)].filter(Boolean).join(' ');
@@ -657,18 +662,20 @@ function mapCard(tab,j){
   if(has('主な連絡先'))d['主な連絡先']='名刺';if(has('知り合った人'))d['知り合った人']=S.me;if(has('知り合った場所')&&lsGet('ct_place'))d['知り合った場所']=lsGet('ct_place');
   return {d,ai,chk:un};
 }
-function showConfirm(j,forceTab){
+function showConfirm(j,forceTab,pending){
   const nm={'社会人':T_SHAKAI,'大学・行政':T_DAIGAKU,'学生団体':T_DANTAI,'学生個人':T_KOJIN,'演者':T_ENJA,'出店者':T_SHUTEN};
   const tab=[forceTab,nm[j.tab],T_SHAKAI].find(x=>x&&TB[x])||CARD_TABS.find(x=>TB[x]);const {d,ai,chk}=mapCard(tab,j);const more=scan.i<scan.queue.length-1;
   openM(`<h2>内容を確認${scan.queue.length>1?`（${scan.i+1} / ${scan.queue.length}）`:''}</h2>
    <div class="fl" style="margin-bottom:10px"><label><span>追加先タブ</span>${forceTab?'':'<span class="tg a">✨ AI提案</span>'}</label><select id="ctab">${CARD_TABS.filter(id=>TB[id]).map(id=>`<option value="${esc(id)}"${id===tab?' selected':''}>${esc(TB[id].name)}</option>`).join('')}</select></div>
+   <div class="cfrow"><img class="cfimg" alt="撮影した名刺" src="${scan.url||''}"><div id="aiBar" class="box aibar">${pending?'<span class="spin"></span> AIが読み取り中…　待たずに入力してもOK（空いている欄にあとから入ります）':'✨ AIが読み取りました。内容を確認してください'}</div></div>
    <form id="af">${formHTML(tab,d,{ai,chk})}</form>
    <p class="note"><span class="tg a">青緑</span>＝AIが読み取った欄　<span class="tg c">黄</span>＝推測なので要確認。どれも直せます。</p>
    <div class="acts"><button class="btn" data-x="re">${more?'スキップ':'撮り直す'}</button><button class="btn p" data-x="add">${more?'追加して次へ':'＋ 追加する'}</button></div>`);
   const root=$('#af');bindForm(root,tab);
-  $('#ctab').onchange=e=>showConfirm(j,e.target.value);
+  root.addEventListener('input',()=>{scan.touched=true});root.addEventListener('change',()=>{scan.touched=true});
+  $('#ctab').onchange=e=>{scan.tabPick=e.target.value;showConfirm(j,e.target.value,scan.pending)};
   $('#dlg').onclick=e=>{const x=e.target.dataset.x;if(!x)return;
-    if(x==='re'){if(more){scan.i++;readCard()}else openScan();return}
+    if(x==='re'){if(scan.abort)scan.abort.abort();if(more){scan.i++;readCard()}else openScan();return}
     const nd=readForm(root,tab),m=missing(tab,nd);if(m){toast(m+'を入れてください');return}
     doAdd(tab,nd,r=>{scan.count++;scan.last=r;if(more){scan.i++;toast(TB[tab].name+'に追加しました');readCard()}else done(r)})};
 }
