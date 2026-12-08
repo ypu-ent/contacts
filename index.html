@@ -30,6 +30,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mpick{position:relative;font-size:12.5px;font-weight:700;color:var(--accd);border:1px solid var(--line);border-radius:16px;padding:3px 10px;cursor:pointer;white-space:nowrap}
 .mpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
 .kt.ex{background:var(--soft)}
+.frm.v{width:auto;height:min(78%,400px);aspect-ratio:55/91}.cam .camrot{position:absolute;top:44px;right:10px;background:rgba(0,0,0,.55);color:#fff;border-color:rgba(255,255,255,.6)}
 </style>
 </head>
 <body>
@@ -432,7 +433,6 @@ function renderDetail(){
 function sumCounts(cut){
   const ok=r=>cut==null||(r.at||0)<=cut,c=counts(cut),o={'全体':c['全体']};
   TABS.forEach(t=>{o['t:'+t.id]=tabRows(t.id).filter(ok).length});
-  Object.assign(o,{'企業数':c['企業'],'大学数':c['大学'],'行政数':c['行政'],'社会人個人':c['社会人個人'],'学生団体数':c['学生団体']});
   return o;
 }
 const sumLabel=k=>k.startsWith('t:')?(TB[k.slice(2)]?(k.slice(2)===T_MAIL?'【メール用】参加者':TB[k.slice(2)].name):k):k;
@@ -463,10 +463,10 @@ function renderSummary(){
      <div><div class="note">登録されている連絡先</div><div class="hnum">${total}<small>件</small></div></div>
      <div class="hst"><div><b>${newW}</b><span>この7日で追加</span></div><div><b>${unchk}</b><span>未確認</span></div><div><b>${TABS.length}</b><span>タブ</span></div></div>
    </div>
-   ${sec('cat','タブ・カテゴリ別の件数',`<div class="kgrid">${keys.filter(k=>k==='全体'||k.startsWith('t:')).map(card).join('')}</div><div class="kgrid" style="margin-top:8px">${keys.filter(k=>k!=='全体'&&!k.startsWith('t:')).map(card).join('')}</div>`)}
+   ${sec('cat','タブ別の件数',`<div class="kgrid">${keys.map(card).join('')}</div>`)}
    ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(sumLabel(S.sumKey))}の推移`,`<div class="trow">${picker}</div><div class="bscroll" id="bscroll"><div class="bars" style="min-width:${pts.length*46}px">${bars}</div></div>`)}
    ${sec('table','週ごとの表・数え方',`<div class="scroll"><table class="t"><tr><th>項目</th>${hist.map(h=>`<th>${md(h.t)}</th>`).join('')}<th style="color:var(--accd)">いま</th></tr>${keys.map(k=>`<tr><td><b>${esc(sumLabel(k))}</b></td>${hist.map(h=>`<td>${sumCounts(h.t)[k]}</td>`).join('')}<td><b>${c[k]}</b></td></tr>`).join('')}</table></div>
-    <p class="note">数え方：全体＝登録されている連絡先の数（メール用タブは参加者タブと同じなので除く）、各タブ＝そのタブの件数、企業数＝社会人の企業名の数、大学数＝系統が大学・高校の学校名の数、行政数＝系統が行政の自治体名の数、社会人個人＝企業名なしの社会人、学生団体数＝学生団体タブの団体名の数。推移は登録日から計算し、登録日のない連絡先（移行分）ははじめからあったものとして数えます。</p>`)}
+    <p class="note">数え方：全体＝登録されている連絡先の数（メール用タブは参加者タブと同じなので除く）、各タブ＝そのタブの件数。推移は登録日から計算し、登録日のない連絡先（移行分）ははじめからあったものとして数えます。</p>`)}
    ${sec('recent','最近追加された連絡先',recent.length?recent.map(r=>{const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="rc" data-id="${esc(r.id)}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${esc(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${esc(t.s(r.d))}</div></div><div class="rt"><span class="tagt">${esc(t.name)}</span><span class="sb">${r.at?md(r.at):''}${r.by?'・'+esc(r.by):''}</span></div></div>`}).join(''):'<div class="empty">まだありません</div>')}
   </div>`;
   $('#view').querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{S.sumKey=b.dataset.sk;renderSummary()});
@@ -577,7 +577,7 @@ async function openScan(){
   scan.queue=[];scan.i=0;scan.count=0;stopCam();
   const can=!!S.ai, live=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
   openM(`<h2>名刺を読み取る</h2>
-   <div class="cam${live?' live':''}" id="camBox">${live?'<video id="vid" playsinline muted autoplay></video>':''}<div class="camt" style="top:14px;z-index:2" id="camMsg">名刺を枠に合わせてください</div><div class="frm" id="frm" style="z-index:2"><i></i><i></i><i></i><i></i></div>${live?'<button class="shot" id="shot" aria-label="撮影" style="z-index:2"></button>':''}<div class="camt" style="bottom:${live?'86':'16'}px;font-weight:400;font-size:12px;opacity:.85;z-index:2">横向き・明るい場所で。枠に収まると自動で撮影します</div></div>
+   <div class="cam${live?' live':''}" id="camBox">${live?'<video id="vid" playsinline muted autoplay></video>':''}<div class="camt" style="top:14px;z-index:2" id="camMsg">名刺を枠に合わせてください</div><div class="frm${scan.vert?' v':''}" id="frm" style="z-index:2"><i></i><i></i><i></i><i></i></div>${live?`<button class="chip camrot" id="rot" type="button" style="z-index:3">${scan.vert?'▯ 縦向き':'▭ 横向き'}</button>`:''}${live?'<button class="shot" id="shot" aria-label="撮影" style="z-index:2"></button>':''}<div class="camt" style="bottom:${live?'86':'16'}px;font-weight:400;font-size:12px;opacity:.85;z-index:2">明るい場所で枠に合わせると自動で撮影します。縦向きの名刺は右上で切り替え</div></div>
    ${can?'':'<div class="box warnb" style="margin-top:10px">AI読み取りの設定（GEMINI_API_KEY）がまだです。管理者に確認してください。</div>'}
    <div class="acts" style="justify-content:stretch">
     ${live?'':'<button class="btn p" style="flex:1" data-x="cam">📷 カメラで撮る</button>'}
@@ -587,6 +587,7 @@ async function openScan(){
   $('#dlg').onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;const v=x.dataset.x;
     if(v==='c')closeM();if(v==='man'){closeM();addDialog()}
     if(v==='cam')$('#fCam').click();if(v==='pick'){stopCam();$('#fPick').click()}};
+  const rot=$('#rot');if(rot)rot.onclick=e=>{e.stopPropagation();scan.vert=!scan.vert;$('#frm').classList.toggle('v',scan.vert);rot.textContent=scan.vert?'▯ 縦向き':'▭ 横向き';scan.reset&&scan.reset()};
   if(live&&can)startCam();
 }
 /* カメラ：枠の中が「止まっていて」「くっきり」した状態が少し続いたら自動で撮影 */
@@ -600,24 +601,26 @@ async function startCam(){
   let prev=null,good=0;
   const crop=()=>{const box=$('#camBox').getBoundingClientRect(),fr=$('#frm').getBoundingClientRect();const vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;
     const sc=Math.max(box.width/vw,box.height/vh),ox=(box.width-vw*sc)/2,oy=(box.height-vh*sc)/2;
-    return {x:(fr.left-box.left-ox)/sc,y:(fr.top-box.top-oy)/sc,w:fr.width/sc,h:fr.height/sc}};
-  const shoot=()=>{const c=crop();if(!c)return;const cv=document.createElement('canvas');const W=Math.min(1600,Math.round(c.w));cv.width=W;cv.height=Math.round(W*c.h/c.w);
+    let x=(fr.left-box.left-ox)/sc,y=(fr.top-box.top-oy)/sc,w=fr.width/sc,h=fr.height/sc;const mx=w*.12,my=h*.12;
+    x=Math.max(0,x-mx);y=Math.max(0,y-my);w=Math.min(vw-x,w+2*mx);h=Math.min(vh-y,h+2*my);return {x,y,w,h}};
+  const shoot=()=>{const c=crop();if(!c)return;const cv=document.createElement('canvas');const k=Math.min(1,1400/Math.max(c.w,c.h));cv.width=Math.round(c.w*k);cv.height=Math.round(c.h*k);
     cv.getContext('2d').drawImage(v,c.x,c.y,c.w,c.h,0,0,cv.width,cv.height);stopCam();$('#frm').classList.add('ok');
-    cv.toBlob(b=>{scan.queue=[[b]];scan.i=0;readCard()},'image/jpeg',.9)};
+    cv.toBlob(b=>{scan.queue=[[b]];scan.i=0;readCard()},'image/jpeg',.88)};
   $('#shot').onclick=shoot;
+  let steady=0;scan.reset=()=>{prev=null;good=0;steady=0};
   scan.timer=setInterval(()=>{
-    const c=crop();if(!c)return;g.drawImage(v,c.x,c.y,c.w,c.h,0,0,128,78);const p=g.getImageData(0,0,128,78).data;
+    if(!$('#frm')){stopCam();return}const c=crop();if(!c)return;g.drawImage(v,c.x,c.y,c.w,c.h,0,0,128,78);const p=g.getImageData(0,0,128,78).data;
     const gray=new Float32Array(128*78);for(let i=0;i<gray.length;i++)gray[i]=p[i*4]*.3+p[i*4+1]*.59+p[i*4+2]*.11;
     let motion=0,edge=0,mean=0;for(let i=0;i<gray.length;i++){mean+=gray[i];if(prev)motion+=Math.abs(gray[i]-prev[i]);if(i%128&&i>128)edge+=Math.abs(4*gray[i]-gray[i-1]-gray[i-128]-(gray[i+1]||0)-(gray[i+128]||0))}
     mean/=gray.length;motion=prev?motion/gray.length:99;edge/=gray.length;prev=gray;
-    const ok=motion<4&&edge>9&&mean>60;good=ok?good+1:0;
-    $('#frm').classList.toggle('ok',good>1);$('#camMsg').textContent=good>1?'そのまま動かさないで…':mean<=60?'もう少し明るい場所で':'名刺を枠に合わせてください';
-    if(good>=5)shoot();
+    const ok=motion<6&&edge>5&&mean>45;good=ok?good+1:0;steady=motion<9&&mean>45?steady+1:0;
+    $('#frm').classList.toggle('ok',good>1||steady>8);$('#camMsg').textContent=good>1||steady>8?'そのまま動かさないで…':mean<=45?'もう少し明るい場所で':'名刺を枠に合わせてください';
+    if(good>=5||steady>=16)shoot();
   },150);
 }
 $('#fCam').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){scan.queue=[fs];scan.i=0;readCard()}};
 $('#fPick').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length){scan.queue=fs.map(f=>[f]);scan.i=0;readCard()}};
-function toJpeg64(blob){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(blob);im.onload=()=>{const W=Math.min(1600,im.naturalWidth),H=Math.round(im.naturalHeight*W/im.naturalWidth);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('画像を読み込めませんでした'));im.src=u})}
+function toJpeg64(blob){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(blob);im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85).split(',')[1])};im.onerror=()=>rej(new Error('画像を読み込めませんでした'));im.src=u})}
 async function readCard(){
   const imgs=scan.queue[scan.i];const url=URL.createObjectURL(imgs[0]);
   scan.abort=new AbortController();
