@@ -73,7 +73,7 @@ table.t{border-collapse:collapse;width:100%;font-size:13.5px;background:var(--ca
 .t th{position:sticky;top:0;text-align:left;font-weight:700;font-size:12px;color:var(--sub);background:var(--soft);padding:8px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .t td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .t tr:hover td{background:var(--soft)}.t tr.sel td{background:var(--accs)}
-.t td.mg{background:var(--soft);font-weight:700;vertical-align:top;border-right:1px solid var(--line);cursor:default}
+.t td.mg{vertical-align:top;cursor:default}
 .ck{display:inline-block;width:15px;height:15px;border-radius:4px;border:1.5px solid light-dark(#b9b0aa,#6d625c);vertical-align:-2px}
 .ck.on{background:var(--ok);border-color:var(--ok);position:relative}.ck.on::after{content:"✓";color:#fff;font-size:11px;position:absolute;left:2px;top:-2px}
 .list{display:none}
@@ -256,15 +256,15 @@ const F=(k,t,o)=>Object.assign({k,t:t||'text'},o||{});
 const J=(...a)=>a.filter(Boolean).join('・');
 // タブごとの表示（一覧の1行目・2行目、必須の列）。ここに無いタブは自動で決める
 const META={
- [T_SHAKAI]:{req:'姓',t:d=>[d['姓'],d['名']].filter(Boolean).join(' '),s:d=>J(d['企業名'],d['部門'],d['役割']),note:'スプシの「系統」「名前（姓＋名の数式）」列はアプリでは使いません'},
- [T_ENJA]:{req:'演者団体名',t:d=>d['演者団体名'],s:d=>J(d['対応者名'],d['系統'])},
- [T_SHUTEN]:{req:'出店名',t:d=>d['出店名'],s:d=>J(d['対応者名'],d['系統'])},
- [T_DAIGAKU]:{req:'名前',t:d=>d['名前'],s:d=>J(d['詳細'],d['部門'],d['役割']),lab:{'詳細':'詳細（大学名・自治体名）'}},
- [T_DANTAI]:{req:'団体名',t:d=>d['名前']||d['団体名'],s:d=>J(d['名前']?d['団体名']:'',d['大学名'],d['役割'])},
- [T_KOJIN]:{req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['学部・学科'])},
- [T_UNEI]:{req:'氏名',t:d=>(d['氏名']||'')+(d['代表']?'（代表）':''),s:d=>J(d['プロジェクト名'],d['期'],d['大学名'])},
- [T_SANKA]:{req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['参加したプロジェクト'])},
- [T_MAIL]:{req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['参加したプロジェクト'])},
+ [T_SHAKAI]:{bold:'企業名',req:'姓',t:d=>[d['姓'],d['名']].filter(Boolean).join(' '),s:d=>J(d['企業名'],d['部門'],d['役割'])},
+ [T_ENJA]:{bold:'演者団体名',req:'演者団体名',t:d=>d['演者団体名'],s:d=>J(d['対応者名'],d['系統'])},
+ [T_SHUTEN]:{bold:'出店名',req:'出店名',t:d=>d['出店名'],s:d=>J(d['対応者名'],d['系統'])},
+ [T_DAIGAKU]:{bold:'詳細',req:'名前',t:d=>d['名前'],s:d=>J(d['詳細'],d['部門'],d['役割']),lab:{'詳細':'詳細（大学名・自治体名）'}},
+ [T_DANTAI]:{bold:'団体名',req:'団体名',t:d=>d['名前']||d['団体名'],s:d=>J(d['名前']?d['団体名']:'',d['大学名'],d['役割'])},
+ [T_KOJIN]:{bold:'大学名',req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['学部・学科'])},
+ [T_UNEI]:{bold:'プロジェクト名',req:'氏名',t:d=>(d['氏名']||'')+(d['代表']?'（代表）':''),s:d=>J(d['プロジェクト名'],d['期'],d['大学名'])},
+ [T_SANKA]:{bold:'大学名',req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['参加したプロジェクト'])},
+ [T_MAIL]:{bold:'大学名',req:'名前',t:d=>d['名前'],s:d=>J(d['大学名'],d['参加したプロジェクト'])},
 };
 const TYPE={'主な連絡先':'contact','知り合った人':'member','知り合った場所':'place','備考':'area','活動内容':'area','ジャンル':'genre','代表':'flag'};
 const TABS=[];const TB={};
@@ -283,7 +283,7 @@ function buildTabs(list){
       return F(c.k,t,o);
     });
     const reqK=m.req&&f.some(z=>z.k===m.req)?m.req:((f.find(z=>!(x.merge||[]).includes(z.k))||f[0]||{}).k);
-    f.forEach(z=>{if(z.k===reqK)z.main=1});
+    const boldK=m.bold&&f.some(z=>z.k===m.bold)?m.bold:reqK;f.forEach(z=>{if(z.k===boldK)z.main=1});
     const rest=f.filter(z=>z.k!==reqK&&!/メール|電話|ふりがな|知り合った|主な連絡先|備考/.test(z.k)).map(z=>z.k).slice(0,3);
     TABS.push({id:x.name,name:x.name,f,mg:x.merge&&x.merge.length?x.merge:null,mirror:x.mirror||null,custom:!!x.custom,
       genre:f.some(z=>z.k==='ジャンル')?'ジャンル':null,note:m.note,
@@ -317,7 +317,7 @@ async function api(action,p){
   if(!CFG.GAS_URL)throw new Error('config.js に GAS_URL が設定されていません');
   const res=await fetch(CFG.GAS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:TOKEN},p||{}))});
   const j=await res.json();
-  if(!j.ok){const k=String(j.error).split(':')[0];if(['bad_token','expired','no_auth','not_member'].includes(k)&&action!=='login'){TOKEN='';lsSet('ct_token','');showLogin(errText(j.error))}throw new Error(j.error)}
+  if(!j.ok){const k=String(j.error).split(':')[0];if(['bad_token','expired','no_auth','not_member'].includes(k)&&action!=='login'){TOKEN='';lsSet('ct_token','');clearBoot();showLogin(errText(j.error))}throw new Error(j.error)}
   return j;
 }
 async function busy(fn,msg){$('#busyT').textContent=msg||'保存中…';$('#busy').classList.add('on');try{return await fn()}catch(e){toast(errText(e));throw e}finally{$('#busy').classList.remove('on')}}
@@ -325,7 +325,12 @@ function applyRows(map){Object.entries(map||{}).forEach(([tab,rows])=>{S.rows=S.
 function stamp(){const d=new Date();$('#sync').textContent='🔄 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' 時点'}
 function applyBoot(j){S.user=j.me;S.me=j.me.name;MEMBERS=j.members||[];S.ai=!!j.ai;buildTabs(j.tabs);S.rows=Object.values(j.rows||{}).flat();S.loaded=true;
   $('#meBtn').textContent=S.me+' ▾';$('#mMembers').hidden=!S.user.admin;stamp();if(S.sel&&!S.rows.some(r=>r.id===S.sel))S.sel=null;render()}
-async function load(){applyBoot(await api('bootstrap'))}
+// 前回のデータをこの端末に置いておき、次に開いたときはすぐ表示する（ログアウトで消す）
+const BOOT_KEY='ct_boot';
+function saveBoot(j){try{lsSet(BOOT_KEY,JSON.stringify({t:Date.now(),j}))}catch(e){try{LS&&LS.removeItem(BOOT_KEY)}catch(_){}}}
+function readBoot(){try{const o=JSON.parse(lsGet(BOOT_KEY)||'null');return o&&o.j&&o.j.me?o:null}catch(e){return null}}
+function clearBoot(){try{LS&&LS.removeItem(BOOT_KEY)}catch(e){}}
+async function load(){const j=await api('bootstrap');saveBoot(j);applyBoot(j)}
 async function addRow(tab,d){const j=await busy(()=>api('add',{tab,d}),'追加中…');applyRows(j.rows);return S.rows.find(r=>r.id===j.row.id)||{id:j.row.id,tab,o:j.row.row,d}}
 async function updRow(r,d){const j=await busy(()=>api('update',{tab:r.tab,id:r.id,d}));applyRows(j.rows)}
 async function del(r){const j=await busy(()=>api('remove',{tab:r.tab,id:r.id}),'削除中…');applyRows(j.rows)}
@@ -377,7 +382,7 @@ function render(){
   $('#allBtn').classList.toggle('on',S.all);
   $('#filters').style.display=S.tab==='shukei'&&!S.all?'none':'';
   const fm=$('#fMem'),pool=S.all?S.rows:tabRows(S.tab),ms=[...new Set(MEMBERS.concat(pool.map(r=>r.d['知り合った人']).filter(Boolean)))],mk=ms.join('\u0001');if(fm.dataset.k!==mk){fm.innerHTML='<option value="">知り合った人：すべて</option>'+ms.map(m=>`<option${m===S.fMem?' selected':''}>${esc(m)}</option>`).join('');fm.dataset.k=mk;fm.value=S.fMem}
-  {const so=curSort(),fs=$('#fSort'),ops=sortOpts();fs.innerHTML='<option value="">並び：スプシの順</option>'+ops.map(([k,l])=>`<option value="${esc(k)}">並び：${esc(l)}</option>`).join('');fs.value=so.k;const fd=$('#fDir');fd.style.display=so.k?'':'none';fd.textContent=so.dir<0?'↓ 逆順':'↑ 順';}
+  {const so=curSort(),fs=$('#fSort'),ops=sortOpts();fs.innerHTML='<option value="">並び：入力順</option>'+ops.map(([k,l])=>`<option value="${esc(k)}">並び：${esc(l)}</option>`).join('');fs.value=so.k;const fd=$('#fDir');fd.style.display=so.k?'':'none';fd.textContent=so.dir<0?'↓ 逆順':'↑ 順';}
   const fg=$('#fGenre');
   if(t&&t.genre&&!S.all){const gs=[...new Set(tabRows(S.tab).map(r=>r.d[t.genre]).filter(Boolean))];fg.style.display='';fg.innerHTML='<option value="">ジャンル：すべて</option>'+gs.map(g=>`<option${g===S.fGenre?' selected':''}>${esc(g)}</option>`).join('')}else{fg.style.display='none';S.fGenre=''}
   if(S.tab==='shukei'&&!S.all){renderSummary();renderDetail();return}
@@ -392,10 +397,10 @@ function render(){
     const cols=t.f.filter(f=>f.t!=='area').slice(0,13);
     const plain=!(S.q||S.fMem||S.fChk||S.fGenre||curSort().k);
     const spans={};if(t.mg&&plain){t.mg.forEach((k,ki)=>{let i=0;while(i<rs.length){let j=i+1;const key=t.mg.slice(0,ki+1).map(x=>rs[i].d[x]||'').join('\u0001');while(j<rs.length&&t.mg.slice(0,ki+1).map(x=>rs[j].d[x]||'').join('\u0001')===key)j++;spans[k+':'+i]=j-i;for(let m=i+1;m<j;m++)spans[k+':'+m]=0;i=j}})}
-    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th>${cols.map(f=>{const so=curSort();return `<th class="sth" data-sort="${esc(f.k)}">${esc(f.k)}${so.k===f.k?(so.dir<0?' ▼':' ▲'):''}</th>`}).join('')}</tr>${rs.map((r,i)=>`<tr data-id="${esc(r.id)}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td>${cols.map(f=>{if(t.mg&&plain&&t.mg.includes(f.k)){const n=spans[f.k+':'+i];if(n===0)return '';return `<td class="mg" rowspan="${n}">${esc(r.d[f.k]||'')}</td>`}const v=f.t==='flag'?(r.d[f.k]?'★':''):r.d[f.k];return `<td>${f.k===(t.f.find(x=>x.main)||{}).k?'<b>'+hilite(v||'')+'</b>':hilite(v||'')}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th>${cols.map(f=>{const so=curSort();return `<th class="sth" data-sort="${esc(f.k)}">${esc(f.k)}${so.k===f.k?(so.dir<0?' ▼':' ▲'):''}</th>`}).join('')}</tr>${rs.map((r,i)=>`<tr data-id="${esc(r.id)}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td>${cols.map(f=>{if(t.mg&&plain&&t.mg.includes(f.k)){const n=spans[f.k+':'+i];if(n===0)return '';return `<td class="mg" rowspan="${n}">${f.main?'<b>'+esc(r.d[f.k]||'')+'</b>':esc(r.d[f.k]||'')}</td>`}const v=f.t==='flag'?(r.d[f.k]?'★':''):r.d[f.k];return `<td>${f.k===(t.f.find(x=>x.main)||{}).k?'<b>'+hilite(v||'')+'</b>':hilite(v||'')}</td>`}).join('')}</tr>`).join('')}</table></div>`;
     let last=null;lst='<div class="list">'+rs.map(r=>{let h='';if(t.mg&&!curSort().k){const k=gk(t,r.d);if(k!==last){h=`<div class="gh">${esc(t.mg.map(x=>r.d[x]).filter(Boolean).join(' / ')||'（グループなし）')}</div>`;last=k}}return h+item(r)}).join('')+'</div>';
   }
-  $('#view').innerHTML=(t&&t.custom&&!S.all?`<p class="note" style="margin:0 0 8px;padding:0 12px">アプリから追加したタブです　<button class="btn s d" id="delTab">このタブを削除</button></p>`:'')+(t&&t.note&&!S.all?`<p class="note" style="margin:0 0 8px;padding:0 12px">${esc(t.note)}</p>`:'')+tbl+lst+`<p class="note" style="padding:8px 12px">${rs.length}件${curSort().k?'　・　並び：'+esc((sortOpts().find(o=>o[0]===curSort().k)||['',''])[1])+(curSort().dir<0?'（逆順）':'')+'　<button class="chip" id="sortReset">スプシの順に戻す</button>':S.all?'':'　・　スプシと同じ並び順（結合セルはまとめて表示）'}</p>`;
+  $('#view').innerHTML=(t&&t.custom&&!S.all?`<p class="note" style="margin:0 0 8px;padding:0 12px">アプリから追加したタブです　<button class="btn s d" id="delTab">このタブを削除</button></p>`:'')+tbl+lst+`<p class="note" style="padding:8px 12px">${rs.length}件${curSort().k?'　・　並び：'+esc((sortOpts().find(o=>o[0]===curSort().k)||['',''])[1])+(curSort().dir<0?'（逆順）':'')+'　<button class="chip" id="sortReset">入力順に戻す</button>':''}</p>`;
   renderDetail();
 }
 const keyRaw=d=>Object.entries(d).filter(([k,v])=>v&&/メール|電話/.test(k)).map(([k,v])=>v).join(' ／ ');
@@ -434,11 +439,10 @@ function renderSummary(){
    <div class="hero">
      <div><div class="note">登録されている連絡先</div><div class="hnum">${total}<small>件</small></div></div>
      <div class="hst"><div><b>${newW}</b><span>この7日で追加</span></div><div><b>${unchk}</b><span>未確認</span></div><div><b>${TABS.length}</b><span>タブ</span></div></div>
-     <div class="hup">🔄 追加・削除するとすぐ反映</div>
    </div>
-   ${sec('cat','全体・カテゴリ別の件数',`<p class="note" style="margin:0 0 8px">「前週比」＝1週間前（${md(now-W)}）の件数と比べて、どれだけ増えたか・減ったか</p><div class="kgrid">${keys.map(k=>`<button class="kt${k==='全体'?' all':''}${k===S.sumKey?' on':''}" data-sk="${esc(k)}"><span>${k}</span><b>${c[k]}</b><div class="df">${diff(k)}</div></button>`).join('')}</div>`)}
+   ${sec('cat','全体・カテゴリ別の件数',`<div class="kgrid">${keys.map(k=>`<button class="kt${k==='全体'?' all':''}${k===S.sumKey?' on':''}" data-sk="${esc(k)}"><span>${k}</span><b>${c[k]}</b><div class="df">${diff(k)}</div></button>`).join('')}</div>`)}
    <div class="two">
-    ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(S.sumKey)}の推移`,`<p class="note" style="margin:0 0 8px">直近8週。「全体・カテゴリ別の件数」の項目を押すと切り替わります</p><div class="bars">${pts.map(p=>`<div class="bc${p.now?' now':''}"><em>${p.v}</em><i style="height:${Math.max(4,Math.round(p.v/mx*100))}%"></i><span>${esc(p.d)}</span></div>`).join('')}</div>`)}
+    ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(S.sumKey)}の推移`,`<div class="bars">${pts.map(p=>`<div class="bc${p.now?' now':''}"><em>${p.v}</em><i style="height:${Math.max(4,Math.round(p.v/mx*100))}%"></i><span>${esc(p.d)}</span></div>`).join('')}</div>`)}
     ${sec('tabs','タブごとの件数',tabs.map(t=>`<button class="hb" data-go="${esc(t.x.id)}"><span class="hn">${esc(t.x.name)}</span><span class="ht"><i style="width:${Math.round(t.n/tmx*100)}%"></i></span><b>${t.n}</b></button>`).join(''))}
    </div>
    ${sec('table','週ごとの表・数え方',`<div class="scroll"><table class="t"><tr><th>項目</th>${hist.map(h=>`<th>${md(h.t)}</th>`).join('')}<th style="color:var(--accd)">いま</th></tr>${keys.map(k=>`<tr><td><b>${k}</b></td>${hist.map(h=>`<td>${h.c[k]}</td>`).join('')}<td><b>${c[k]}</b></td></tr>`).join('')}</table></div>
@@ -729,7 +733,7 @@ const PRESET=['名前','ふりがな','所属','役割','メールアドレス',
 function addTabDialog(){
   openM(`<h2>タブを追加</h2>
    <div class="fl"><label>タブの名前</label><input id="tn" placeholder="例：協賛企業、メディア関係" maxlength="30"></div>
-   <div style="margin-top:12px"><b style="font-size:13px">入れる列（見出し）</b><span class="note">　1つ目が名前の列（必須）になります</span></div>
+   <div style="margin-top:12px"><b style="font-size:13px">入れる列（見出し）</b><span class="note">　1つ目の列が一覧で太字になります</span></div>
    <div id="tcols" style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px">${PRESET.map(k=>`<label style="font-size:14px"><input type="checkbox" value="${esc(k)}" ${k==='役割'?'':'checked'}> ${esc(k)}</label>`).join('')}</div>
    <div style="display:flex;gap:6px;margin-top:10px"><input class="inp" id="tc" placeholder="ほかの列を追加（例：担当者、URL）" style="flex:1;margin:0"><button class="btn" data-x="col">追加</button></div>
    <p class="note">スプシにも同じ名前のタブが作られ、1行目に見出しが入ります。</p>
@@ -764,7 +768,7 @@ function showLogin(msg){
     google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'signin_with',shape:'pill',locale:'ja'})};
   init();
 }
-function logout(){TOKEN='';lsSet('ct_token','');try{google.accounts.id.disableAutoSelect()}catch(e){}S.rows=[];S.loaded=false;showLogin('ログアウトしました')}
+function logout(){TOKEN='';lsSet('ct_token','');clearBoot();try{google.accounts.id.disableAutoSelect()}catch(e){}S.rows=[];S.loaded=false;showLogin('ログアウトしました')}
 async function membersDialog(){
   let list=[];try{list=(await busy(()=>api('members'),'読み込み中…')).members}catch(e){return}
   const draw=()=>{openM(`<h2>メンバー（招待）</h2>
@@ -801,7 +805,9 @@ const setHH=()=>document.documentElement.style.setProperty('--hh',$('header').of
 render();
 if(!CFG.GAS_URL){showLogin('config.js に GAS_URL が設定されていません（README参照）')}
 else if(!TOKEN){showLogin()}
-else{busy(load,'読み込み中…').catch(()=>{})}
+else{const c=readBoot();
+  if(c){applyBoot(c.j);$('#sync').textContent='🔄 更新中…';load().catch(e=>{if(TOKEN)toast('最新にできませんでした：'+errText(e))})}
+  else busy(load,'読み込み中…').catch(()=>{})}
 // 他の人の変更を取り込む：1分ごと＋画面に戻ったとき（入力中は待つ）
 const quiet=()=>TOKEN&&S.loaded&&document.visibilityState==='visible'&&!$('#mod').classList.contains('on');
 setInterval(()=>{if(quiet())load().catch(()=>{})},60000);
