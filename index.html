@@ -23,6 +23,13 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Zen Kaku Got
 button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sth{cursor:pointer;user-select:none;white-space:nowrap}.sth:hover{text-decoration:underline}.sortw{display:inline-flex;gap:4px;align-items:center}
+.tabb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.side.dragging .tabb[data-tab]:not(.drag){opacity:.55}.tabb.drag{outline:2px dashed var(--acc);outline-offset:-2px;opacity:1;background:var(--accs)!important;color:var(--ink)!important}
+.bscroll{overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:2px}.bscroll .bars{gap:6px;justify-content:flex-end}.bscroll .bc{flex:1 0 40px;max-width:90px}.trow{display:flex;justify-content:flex-end;margin:-4px 0 2px}
+.bc u{position:absolute;top:-16px;left:0;font-size:10.5px;color:var(--sub);text-decoration:none;white-space:nowrap}
+.mpick{position:relative;font-size:12.5px;font-weight:700;color:var(--accd);border:1px solid var(--line);border-radius:16px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.mpick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+.kt.ex{background:var(--soft)}
 </style>
 </head>
 <body>
@@ -289,7 +296,7 @@ function buildTabs(list){
       genre:f.some(z=>z.k==='ジャンル')?'ジャンル':null,note:m.note,
       t:(f0=>d=>String(f0(d)||'').trim()||J(d['企業名']||d['団体名']||d['出店名']||d['演者団体名'],d['メールアドレス']||d['電話'])||String(Object.values(d).find(v=>v&&v!==true)||''))(m.t||(d=>d[reqK]||'')),s:m.s||(d=>J(...rest.map(k=>d[k])))});
   });
-  TABS.forEach(t=>TB[t.id]=t);
+  applyTabOrder();TABS.forEach(t=>TB[t.id]=t);
 }
 const CARD_TABS=[T_SHAKAI,T_DAIGAKU,T_DANTAI,T_KOJIN,T_ENJA,T_SHUTEN];
 
@@ -349,11 +356,13 @@ function counts(cut){
   return {'全体':S.rows.filter(r=>r.tab!==T_MAIL&&TB[r.tab]&&ok(r)).length,'企業':uniq(sh.map(r=>r.d['企業名'])),'大学':uniq(dg.filter(r=>/大学|高校/.test(r.d['系統']||'')).map(r=>r.d['詳細'])),'行政':uniq(dg.filter(r=>/行政/.test(r.d['系統']||'')).map(r=>r.d['詳細'])),
    '社会人個人':sh.filter(r=>!r.d['企業名']).length,'学生団体':uniq(tr(T_DANTAI).map(r=>r.d['団体名'])),'学生個人':tr(T_KOJIN).length};
 }
+function applyTabOrder(){let o=[];try{o=JSON.parse(lsGet('ct_taborder')||'[]')||[]}catch(e){}const base=TABS.slice(),ix=t=>{const i=o.indexOf(t.id);return i<0?1000+base.indexOf(t):i};TABS.sort((a,b)=>ix(a)-ix(b))}
+function saveTabOrder(){lsSet('ct_taborder',JSON.stringify(TABS.map(t=>t.id)))}
 function renderSide(){
   $('#side').innerHTML=`<button class="tabb${S.tab==='shukei'&&!S.all?' on':''}" data-tab="shukei">集計<span>ホーム</span></button><div class="sep"></div>`+
    TABS.map(t=>`<button class="tabb${S.tab===t.id&&!S.all?' on':''}" data-tab="${esc(t.id)}">${esc(t.id===T_MAIL?'【メール用】参加者':t.name)}<span>${tabRows(t.id).length}</span></button>`).join('')+
    `<button class="tabb addt" data-addtab="1" aria-label="タブを追加">＋<i class="lbl"> タブを追加</i></button>`;
-  const sd=$('#side'),on=sd.querySelector('.on');if(on&&innerWidth<=900){const x=on.offsetLeft-sd.clientWidth/2+on.offsetWidth/2;if(Math.abs(sd.scrollLeft-x)>40)sd.scrollTo({left:x,behavior:'smooth'})}
+  const sd=$('#side'),on=sd.querySelector('.on');if(on&&innerWidth<=900&&!sd.classList.contains('dragging')){const x=on.offsetLeft-sd.clientWidth/2+on.offsetWidth/2;if(Math.abs(sd.scrollLeft-x)>40)sd.scrollTo({left:x,behavior:'smooth'})}
 }
 function filtered(){
   const q=S.q.trim().toLowerCase();
@@ -420,8 +429,15 @@ function renderDetail(){
   el.classList.add('open');
 }
 
+function sumCounts(cut){
+  const ok=r=>cut==null||(r.at||0)<=cut,c=counts(cut),o={'全体':c['全体']};
+  TABS.forEach(t=>{o['t:'+t.id]=tabRows(t.id).filter(ok).length});
+  Object.assign(o,{'企業数':c['企業'],'大学数':c['大学'],'行政数':c['行政'],'社会人個人':c['社会人個人'],'学生団体数':c['学生団体']});
+  return o;
+}
+const sumLabel=k=>k.startsWith('t:')?(TB[k.slice(2)]?(k.slice(2)===T_MAIL?'【メール用】参加者':TB[k.slice(2)].name):k):k;
 function renderSummary(){
-  const now=Date.now(),W=7*864e5,c=counts(),keys=Object.keys(c),prev=counts(now-W);
+  const now=Date.now(),W=7*864e5,c=sumCounts(),keys=Object.keys(c),prev=sumCounts(now-W);
   const total=c['全体'];
   const newW=S.rows.filter(r=>r.tab!==T_MAIL&&TB[r.tab]&&(r.at||0)>=now-W).length;
   const unchk=S.rows.filter(r=>r.tab!==T_MAIL&&TB[r.tab]&&!r.chk).length;
@@ -429,28 +445,42 @@ function renderSummary(){
   if(!S.sumKey||!keys.includes(S.sumKey))S.sumKey='全体';
   S.fold=S.fold||{};
   const md=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
-  const hist=[7,6,5,4,3,2,1].map(i=>({t:now-i*W,c:counts(now-i*W)}));
-  const pts=hist.map(h=>({d:md(h.t),v:h.c[S.sumKey]})).concat([{d:'いま',v:c[S.sumKey],now:1}]);
+  // 推移：登録日のいちばん古い週から今週まで（左にスクロールで過去へ）
+  const dated=S.rows.filter(r=>TB[r.tab]&&r.at>0).map(r=>r.at),first=dated.length?Math.min(...dated):now;
+  const N=Math.max(0,Math.floor((now-first)/W));
+  const pts=[];for(let i=N;i>=0;i--){const t=now-i*W,v=sumCounts(i?t:null)[S.sumKey];pts.push({t,v,now:!i})}
   const mx=Math.max(1,...pts.map(p=>p.v));
-  const tabs=TABS.filter(x=>x.id!==T_MAIL).map(x=>({x,n:tabRows(x.id).length})),tmx=Math.max(1,...tabs.map(t=>t.n));
+  const ym=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+  const hist=pts.slice(-8,-1);
   const recent=S.rows.filter(r=>r.tab!==T_MAIL&&TB[r.tab]).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,6);
-  const sec=(key,title,body,cls)=>`<details class="pan fold${cls?' '+cls:''}" data-fold="${key}"${S.fold[key]?'':' open'}><summary><h3>${title}</h3></summary><div class="fb">${body}</div></details>`;
+  const sec=(key,title,body,cls,extra)=>`<details class="pan fold${cls?' '+cls:''}" data-fold="${key}"${S.fold[key]?'':' open'}><summary><h3>${title}</h3>${extra||''}</summary><div class="fb">${body}</div></details>`;
+  const card=k=>`<button class="kt${k==='全体'?' all':''}${k===S.sumKey?' on':''}${k.startsWith('t:')||k==='全体'?'':' ex'}" data-sk="${esc(k)}"><span>${esc(sumLabel(k))}</span><b>${c[k]}</b><div class="df">${diff(k)}</div></button>`;
+  let lastY=null;
+  const bars=pts.map(p=>{const y=new Date(p.t).getFullYear(),yl=y!==lastY&&lastY!==null?`<u>${y}</u>`:'';lastY=y;return `<div class="bc${p.now?' now':''}" data-ym="${ym(p.t)}">${yl}<em>${p.v}</em><i style="height:${Math.max(4,Math.round(p.v/mx*100))}%"></i><span>${p.now?'いま':esc(md(p.t))}</span></div>`}).join('');
+  const picker=`<label class="mpick"><span id="mpLab">いま</span> ▾<input type="month" id="mp" min="${ym(pts[0].t)}" max="${ym(now)}" value="${ym(now)}" aria-label="年月を選んでその週に移動"></label>`;
   $('#view').innerHTML=`<div class="home">
    <div class="hero">
      <div><div class="note">登録されている連絡先</div><div class="hnum">${total}<small>件</small></div></div>
      <div class="hst"><div><b>${newW}</b><span>この7日で追加</span></div><div><b>${unchk}</b><span>未確認</span></div><div><b>${TABS.length}</b><span>タブ</span></div></div>
    </div>
-   ${sec('cat','全体・カテゴリ別の件数',`<div class="kgrid">${keys.map(k=>`<button class="kt${k==='全体'?' all':''}${k===S.sumKey?' on':''}" data-sk="${esc(k)}"><span>${k}</span><b>${c[k]}</b><div class="df">${diff(k)}</div></button>`).join('')}</div>`)}
-   <div class="two">
-    ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(S.sumKey)}の推移`,`<div class="bars">${pts.map(p=>`<div class="bc${p.now?' now':''}"><em>${p.v}</em><i style="height:${Math.max(4,Math.round(p.v/mx*100))}%"></i><span>${esc(p.d)}</span></div>`).join('')}</div>`)}
-    ${sec('tabs','タブごとの件数',tabs.map(t=>`<button class="hb" data-go="${esc(t.x.id)}"><span class="hn">${esc(t.x.name)}</span><span class="ht"><i style="width:${Math.round(t.n/tmx*100)}%"></i></span><b>${t.n}</b></button>`).join(''))}
-   </div>
-   ${sec('table','週ごとの表・数え方',`<div class="scroll"><table class="t"><tr><th>項目</th>${hist.map(h=>`<th>${md(h.t)}</th>`).join('')}<th style="color:var(--accd)">いま</th></tr>${keys.map(k=>`<tr><td><b>${k}</b></td>${hist.map(h=>`<td>${h.c[k]}</td>`).join('')}<td><b>${c[k]}</b></td></tr>`).join('')}</table></div>
-    <p class="note">いつでも最新の件数を表示します（毎週の手入力や自動実行は不要）。推移は各連絡先の登録日から計算します。数え方：全体＝登録されている連絡先の数（メール用タブは参加者タブと同じなので除く）、企業＝社会人の企業名の数、大学＝系統が大学・高校の学校名の数、行政＝系統が行政の自治体名の数、社会人個人＝企業名なしの社会人、学生団体＝学生団体タブの団体名の数、学生個人＝学生個人の人数。</p>`)}
+   ${sec('cat','タブ・カテゴリ別の件数',`<div class="kgrid">${keys.filter(k=>k==='全体'||k.startsWith('t:')).map(card).join('')}</div><div class="kgrid" style="margin-top:8px">${keys.filter(k=>k!=='全体'&&!k.startsWith('t:')).map(card).join('')}</div>`)}
+   ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(sumLabel(S.sumKey))}の推移`,`<div class="trow">${picker}</div><div class="bscroll" id="bscroll"><div class="bars" style="min-width:${pts.length*46}px">${bars}</div></div>`)}
+   ${sec('table','週ごとの表・数え方',`<div class="scroll"><table class="t"><tr><th>項目</th>${hist.map(h=>`<th>${md(h.t)}</th>`).join('')}<th style="color:var(--accd)">いま</th></tr>${keys.map(k=>`<tr><td><b>${esc(sumLabel(k))}</b></td>${hist.map(h=>`<td>${sumCounts(h.t)[k]}</td>`).join('')}<td><b>${c[k]}</b></td></tr>`).join('')}</table></div>
+    <p class="note">数え方：全体＝登録されている連絡先の数（メール用タブは参加者タブと同じなので除く）、各タブ＝そのタブの件数、企業数＝社会人の企業名の数、大学数＝系統が大学・高校の学校名の数、行政数＝系統が行政の自治体名の数、社会人個人＝企業名なしの社会人、学生団体数＝学生団体タブの団体名の数。推移は登録日から計算し、登録日のない連絡先（移行分）ははじめからあったものとして数えます。</p>`)}
    ${sec('recent','最近追加された連絡先',recent.length?recent.map(r=>{const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="rc" data-id="${esc(r.id)}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${esc(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${esc(t.s(r.d))}</div></div><div class="rt"><span class="tagt">${esc(t.name)}</span><span class="sb">${r.at?md(r.at):''}${r.by?'・'+esc(r.by):''}</span></div></div>`}).join(''):'<div class="empty">まだありません</div>')}
   </div>`;
   $('#view').querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{S.sumKey=b.dataset.sk;renderSummary()});
   $('#view').querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{S.fold[d.dataset.fold]=!d.open;lsSet('ct_fold',JSON.stringify(S.fold))});
+  // 推移グラフ：最初は右端（いま）。スクロールした位置は切り替えても保つ
+  const bs=$('#bscroll'),mp=$('#mp'),lab=$('#mpLab');
+  if(bs){
+    const atEnd=()=>bs.scrollLeft+bs.clientWidth>=bs.scrollWidth-4;
+    const upd=()=>{if(atEnd()){lab.textContent='いま';mp.value=ym(now);return}const r=bs.getBoundingClientRect(),cs=[...bs.querySelectorAll('.bc')];const v=cs.filter(x=>{const q=x.getBoundingClientRect();return q.right>r.left&&q.left<r.right}).pop()||cs[cs.length-1];const [y,m]=v.dataset.ym.split('-');lab.textContent=y+'年'+(+m)+'月';mp.value=v.dataset.ym};
+    bs.scrollLeft=S.trendX==null?bs.scrollWidth:S.trendX;upd();
+    bs.onscroll=()=>{S.trendX=atEnd()?null:bs.scrollLeft;upd()};
+    mp.onclick=e=>{e.stopPropagation();try{mp.showPicker()}catch(_){}};
+    mp.onchange=()=>{const v=mp.value;if(!v)return;const cs=[...bs.querySelectorAll('.bc')],tg=cs.find(x=>x.dataset.ym>=v)||cs[cs.length-1];bs.scrollTo({left:Math.max(0,tg.offsetLeft-8),behavior:'smooth'})};
+  }
 }
 
 /* ---------- forms ---------- */
@@ -786,7 +816,24 @@ async function membersDialog(){
 }
 
 /* ---------- events ---------- */
-$('#side').onclick=e=>{if(e.target.closest('[data-addtab]'))return addTabDialog();const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;S.all=false;S.sel=null;S.fGenre='';render();$('main').scrollTop=0};
+
+// タブを長押しして動かすと並び順を変えられる（この端末に保存）
+(()=>{const sd=$('#side');let dg=null;
+ const mark=()=>sd.querySelectorAll('.tabb[data-tab]').forEach(x=>x.classList.toggle('drag',!!(dg&&dg.on)&&x.dataset.tab===dg.id));
+ const tabAt=(x,y)=>{const el=document.elementFromPoint(x,y),b=el&&el.closest&&el.closest('#side .tabb[data-tab]');return b&&b.dataset.tab!=='shukei'?b.dataset.tab:null};
+ sd.addEventListener('pointerdown',e=>{const b=e.target.closest('.tabb[data-tab]');if(!b||b.dataset.tab==='shukei'||e.button>0)return;
+  dg={id:b.dataset.tab,x:e.clientX,y:e.clientY,on:false};dg.t=setTimeout(()=>{if(!dg)return;dg.on=true;sd.classList.add('dragging');mark();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}},400)});
+ addEventListener('pointermove',e=>{if(!dg)return;
+  if(!dg.on){if(Math.hypot(e.clientX-dg.x,e.clientY-dg.y)>8){clearTimeout(dg.t);dg=null}return}
+  const over=tabAt(e.clientX,e.clientY);
+  if(over&&over!==dg.id){const i=TABS.findIndex(t=>t.id===dg.id),j=TABS.findIndex(t=>t.id===over);if(i>=0&&j>=0){const [m]=TABS.splice(i,1);TABS.splice(j,0,m);const q=v=>sd.querySelector(`.tabb[data-tab="${CSS.escape(v)}"]`),el=q(dg.id),ov=q(over);if(el&&ov){if(i<j)ov.after(el);else ov.before(el)}}}
+  if(innerWidth<=900){const r=sd.getBoundingClientRect();if(e.clientX<r.left+36)sd.scrollLeft-=14;else if(e.clientX>r.right-36)sd.scrollLeft+=14}});
+ const end=()=>{if(!dg)return;clearTimeout(dg.t);const was=dg.on;dg=null;if(was){sd.classList.remove('dragging');saveTabOrder();S.noClick=true;setTimeout(()=>{S.noClick=false},350);render();toast('タブの並び順を変えました')}};
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ document.addEventListener('touchmove',e=>{if(dg&&dg.on)e.preventDefault()},{passive:false});
+ sd.addEventListener('contextmenu',e=>{if(e.target.closest('.tabb[data-tab]'))e.preventDefault()});
+})();
+$('#side').onclick=e=>{if(S.noClick)return;if(e.target.closest('[data-addtab]'))return addTabDialog();const b=e.target.closest('[data-tab]');if(!b)return;S.tab=b.dataset.tab;S.all=false;S.sel=null;S.fGenre='';render();$('main').scrollTop=0};
 $('#view').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){S.tab=g.dataset.go;S.all=false;S.sel=null;render();return}if(e.target.id==='delTab')return delTabDialog();const r=e.target.closest('[data-id]');if(!r)return;S.sel=r.dataset.id;render()});
 $('#q').oninput=e=>{S.q=e.target.value;clearTimeout(S.qt);S.qt=setTimeout(render,120)};
 $('#fMem').onchange=e=>{S.fMem=e.target.value;render()};$('#fSort').onchange=e=>setSort(e.target.value,1);$('#fDir').onclick=()=>{const so=curSort();if(so.k)setSort(so.k,-so.dir)};$('#view').addEventListener('click',e=>{const th=e.target.closest('th[data-sort]');if(th){e.stopPropagation();const k=th.dataset.sort,so=curSort();setSort(k,so.k===k?-so.dir:1);return}if(e.target.id==='sortReset'){e.stopPropagation();setSort('')}},true);$('#fChk').onchange=e=>{S.fChk=e.target.value;render()};$('#fGenre').onchange=e=>{S.fGenre=e.target.value;render()};
