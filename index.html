@@ -242,7 +242,6 @@ tr.dup td{background:var(--warns)}tr.err td{background:var(--accs)}
 <input type="file" id="fPick" accept="image/*" multiple hidden>
 
 <script src="config.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
 {
@@ -345,7 +344,7 @@ function counts(cut){
 }
 function renderSide(){
   $('#side').innerHTML=`<button class="tabb${S.tab==='shukei'&&!S.all?' on':''}" data-tab="shukei">集計<span>ホーム</span></button><div class="sep"></div>`+
-   TABS.map(t=>`<button class="tabb${S.tab===t.id&&!S.all?' on':''}" data-tab="${t.id}">${esc(t.id===T_MAIL?'【メール用】参加者':t.name)}<span>${tabRows(t.id).length}</span></button>`).join('')+
+   TABS.map(t=>`<button class="tabb${S.tab===t.id&&!S.all?' on':''}" data-tab="${esc(t.id)}">${esc(t.id===T_MAIL?'【メール用】参加者':t.name)}<span>${tabRows(t.id).length}</span></button>`).join('')+
    `<button class="tabb addt" data-addtab="1" aria-label="タブを追加">＋<i class="lbl"> タブを追加</i></button>`;
   const sd=$('#side'),on=sd.querySelector('.on');if(on&&innerWidth<=900){const x=on.offsetLeft-sd.clientWidth/2+on.offsetWidth/2;if(Math.abs(sd.scrollLeft-x)>40)sd.scrollTo({left:x,behavior:'smooth'})}
 }
@@ -377,20 +376,20 @@ function render(){
   if(!rs.length){$('#view').innerHTML=(t&&t.custom&&!S.all?`<p class="note" style="padding:0 12px">アプリから追加したタブです　<button class="btn s d" id="delTab">このタブを削除</button></p>`:'')+`<div class="empty">${S.q||S.fMem||S.fChk||S.fGenre?'条件に合う連絡先はありません':'まだ連絡先がありません。「＋ 追加」「名刺を読み取る」「一斉追加」から登録できます'}</div>`;renderDetail();return}
   let tbl='',lst='';
   if(S.all){
-    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th><th>タブ</th><th>名前</th><th>所属など</th><th>メール・電話</th><th>知り合った人</th></tr>${rs.map(r=>{const tt=TB[r.tab];return `<tr data-id="${r.id}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td><td>${esc(tt.name)}</td><td><b>${hilite(tt.t(r.d)||'（名前なし）')}</b></td><td>${hilite(tt.s(r.d))}</td><td>${hilite(keyRaw(r.d))}</td><td>${esc(r.d['知り合った人']||'')}</td></tr>`}).join('')}</table></div>`;
+    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th><th>タブ</th><th>名前</th><th>所属など</th><th>メール・電話</th><th>知り合った人</th></tr>${rs.map(r=>{const tt=TB[r.tab];return `<tr data-id="${esc(r.id)}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td><td>${esc(tt.name)}</td><td><b>${hilite(tt.t(r.d)||'（名前なし）')}</b></td><td>${hilite(tt.s(r.d))}</td><td>${hilite(keyRaw(r.d))}</td><td>${esc(r.d['知り合った人']||'')}</td></tr>`}).join('')}</table></div>`;
     let last='';lst='<div class="list">'+rs.map(r=>{const h=r.tab!==last?`<div class="gh">${esc(TB[r.tab].name)}　${rs.filter(x=>x.tab===r.tab).length}件</div>`:'';last=r.tab;return h+item(r)}).join('')+'</div>';
   }else{
     const cols=t.f.filter(f=>f.t!=='area').slice(0,13);
     const plain=!(S.q||S.fMem||S.fChk||S.fGenre);
     const spans={};if(t.mg&&plain){t.mg.forEach((k,ki)=>{let i=0;while(i<rs.length){let j=i+1;const key=t.mg.slice(0,ki+1).map(x=>rs[i].d[x]||'').join('\u0001');while(j<rs.length&&t.mg.slice(0,ki+1).map(x=>rs[j].d[x]||'').join('\u0001')===key)j++;spans[k+':'+i]=j-i;for(let m=i+1;m<j;m++)spans[k+':'+m]=0;i=j}})}
-    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th>${cols.map(f=>`<th>${esc(f.k)}</th>`).join('')}</tr>${rs.map((r,i)=>`<tr data-id="${r.id}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td>${cols.map(f=>{if(t.mg&&plain&&t.mg.includes(f.k)){const n=spans[f.k+':'+i];if(n===0)return '';return `<td class="mg" rowspan="${n}">${esc(r.d[f.k]||'')}</td>`}const v=f.t==='flag'?(r.d[f.k]?'★':''):r.d[f.k];return `<td>${f.k===(t.f.find(x=>x.req)||{}).k?'<b>'+hilite(v||'')+'</b>':hilite(v||'')}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+    tbl=`<div class="scroll tbl"><table class="t"><tr><th></th>${cols.map(f=>`<th>${esc(f.k)}</th>`).join('')}</tr>${rs.map((r,i)=>`<tr data-id="${esc(r.id)}" class="${r.id===S.sel?'sel':''}"><td><span class="ck${r.chk?' on':''}"></span></td>${cols.map(f=>{if(t.mg&&plain&&t.mg.includes(f.k)){const n=spans[f.k+':'+i];if(n===0)return '';return `<td class="mg" rowspan="${n}">${esc(r.d[f.k]||'')}</td>`}const v=f.t==='flag'?(r.d[f.k]?'★':''):r.d[f.k];return `<td>${f.k===(t.f.find(x=>x.req)||{}).k?'<b>'+hilite(v||'')+'</b>':hilite(v||'')}</td>`}).join('')}</tr>`).join('')}</table></div>`;
     let last=null;lst='<div class="list">'+rs.map(r=>{let h='';if(t.mg){const k=gk(t,r.d);if(k!==last){h=`<div class="gh">${esc(t.mg.map(x=>r.d[x]).filter(Boolean).join(' / ')||'（グループなし）')}</div>`;last=k}}return h+item(r)}).join('')+'</div>';
   }
   $('#view').innerHTML=(t&&t.custom&&!S.all?`<p class="note" style="margin:0 0 8px;padding:0 12px">アプリから追加したタブです　<button class="btn s d" id="delTab">このタブを削除</button></p>`:'')+(t&&t.note&&!S.all?`<p class="note" style="margin:0 0 8px;padding:0 12px">${esc(t.note)}</p>`:'')+tbl+lst+`<p class="note" style="padding:8px 12px">${rs.length}件${S.all?'':'　・　スプシと同じ並び順（結合セルはまとめて表示）'}</p>`;
   renderDetail();
 }
 const keyRaw=d=>Object.entries(d).filter(([k,v])=>v&&/メール|電話/.test(k)).map(([k,v])=>v).join(' ／ ');
-function item(r){const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="it" data-id="${r.id}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${hilite(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${hilite(t.s(r.d))}</div></div></div>`}
+function item(r){const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="it" data-id="${esc(r.id)}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${hilite(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${hilite(t.s(r.d))}</div></div></div>`}
 
 function linkify(k,v){const e=esc(v);if(/メール/.test(k)&&/@/.test(v))return `<a href="mailto:${esc(String(v).trim())}">${e}</a>`;if(/電話/.test(k)){const t=String(v).replace(/[^\d+]/g,'');if(t.length>=9)return `<a href="tel:${t}">${e}</a>`}return e}
 function renderDetail(){
@@ -430,11 +429,11 @@ function renderSummary(){
    ${sec('cat','全体・カテゴリ別の件数',`<p class="note" style="margin:0 0 8px">「前週比」＝1週間前（${md(now-W)}）の件数と比べて、どれだけ増えたか・減ったか</p><div class="kgrid">${keys.map(k=>`<button class="kt${k==='全体'?' all':''}${k===S.sumKey?' on':''}" data-sk="${esc(k)}"><span>${k}</span><b>${c[k]}</b><div class="df">${diff(k)}</div></button>`).join('')}</div>`)}
    <div class="two">
     ${sec('trend',`${S.sumKey==='全体'?'全体（登録されている連絡先）':esc(S.sumKey)}の推移`,`<p class="note" style="margin:0 0 8px">直近8週。「全体・カテゴリ別の件数」の項目を押すと切り替わります</p><div class="bars">${pts.map(p=>`<div class="bc${p.now?' now':''}"><em>${p.v}</em><i style="height:${Math.max(4,Math.round(p.v/mx*100))}%"></i><span>${esc(p.d)}</span></div>`).join('')}</div>`)}
-    ${sec('tabs','タブごとの件数',tabs.map(t=>`<button class="hb" data-go="${t.x.id}"><span class="hn">${esc(t.x.name)}</span><span class="ht"><i style="width:${Math.round(t.n/tmx*100)}%"></i></span><b>${t.n}</b></button>`).join(''))}
+    ${sec('tabs','タブごとの件数',tabs.map(t=>`<button class="hb" data-go="${esc(t.x.id)}"><span class="hn">${esc(t.x.name)}</span><span class="ht"><i style="width:${Math.round(t.n/tmx*100)}%"></i></span><b>${t.n}</b></button>`).join(''))}
    </div>
    ${sec('table','週ごとの表・数え方',`<div class="scroll"><table class="t"><tr><th>項目</th>${hist.map(h=>`<th>${md(h.t)}</th>`).join('')}<th style="color:var(--accd)">いま</th></tr>${keys.map(k=>`<tr><td><b>${k}</b></td>${hist.map(h=>`<td>${h.c[k]}</td>`).join('')}<td><b>${c[k]}</b></td></tr>`).join('')}</table></div>
     <p class="note">いつでも最新の件数を表示します（毎週の手入力や自動実行は不要）。推移は各連絡先の登録日から計算します。数え方：全体＝登録されている連絡先の数（メール用タブは参加者タブと同じなので除く）、企業＝社会人の企業名の数、大学＝系統が大学・高校の学校名の数、行政＝系統が行政の自治体名の数、社会人個人＝企業名なしの社会人、学生団体＝学生団体タブの団体名の数、学生個人＝学生個人の人数。</p>`)}
-   ${sec('recent','最近追加された連絡先',recent.length?recent.map(r=>{const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="rc" data-id="${r.id}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${esc(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${esc(t.s(r.d))}</div></div><div class="rt"><span class="tagt">${esc(t.name)}</span><span class="sb">${r.at?md(r.at):''}${r.by?'・'+esc(r.by):''}</span></div></div>`}).join(''):'<div class="empty">まだありません</div>')}
+   ${sec('recent','最近追加された連絡先',recent.length?recent.map(r=>{const t=TB[r.tab],n=t.t(r.d)||'（名前なし）';return `<div class="rc" data-id="${esc(r.id)}"><div class="av">${esc(n.slice(0,1))}</div><div style="flex:1"><div class="nm">${esc(n)}${r.chk?'<span class="okm">✓</span>':''}</div><div class="sb">${esc(t.s(r.d))}</div></div><div class="rt"><span class="tagt">${esc(t.name)}</span><span class="sb">${r.at?md(r.at):''}${r.by?'・'+esc(r.by):''}</span></div></div>`}).join(''):'<div class="empty">まだありません</div>')}
   </div>`;
   $('#view').querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{S.sumKey=b.dataset.sk;renderSummary()});
   $('#view').querySelectorAll('details[data-fold]').forEach(d=>d.ontoggle=()=>{S.fold[d.dataset.fold]=!d.open;lsSet('ct_fold',JSON.stringify(S.fold))});
@@ -495,13 +494,13 @@ async function doAdd(tab,d,after){
   const dup=findDup(d);
   if(dup)confirmDup(dup,go,()=>openRow(dup));else go();
 }
-function openRow(r){S.all=false;S.tab=r.tab;S.sel=r.id;render();const tr=document.querySelector(`[data-id="${r.id}"]`);tr&&tr.scrollIntoView({block:'center'})}
+function openRow(r){S.all=false;S.tab=r.tab;S.sel=r.id;render();const tr=document.querySelector(`[data-id="${esc(r.id)}"]`);tr&&tr.scrollIntoView({block:'center'})}
 
 function addDialog(tab,d,meta){
   tab=tab||(S.tab==='shukei'?T_SHAKAI:S.tab);d=d||{};meta=meta||{};
   if(!meta.edit){d['知り合った人']=d['知り合った人']||S.me;if(!d['知り合った場所']&&lsGet('ct_place')&&TB[tab].f.some(f=>f.k==='知り合った場所'))d['知り合った場所']=lsGet('ct_place')}
   openM(`<h2>${meta.edit?'編集':'手入力で追加'}</h2>
-   ${meta.edit?'':`<div class="fl" style="margin-bottom:10px"><label>追加先タブ（タブで入力項目が変わります）</label><select id="tabSel">${TABS.map(t=>`<option value="${t.id}"${t.id===tab?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>`}
+   ${meta.edit?'':`<div class="fl" style="margin-bottom:10px"><label>追加先タブ（タブで入力項目が変わります）</label><select id="tabSel">${TABS.map(t=>`<option value="${esc(t.id)}"${t.id===tab?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>`}
    <form id="af">${formHTML(tab,d,meta)}</form>${TB[tab].mirror&&!meta.edit?'<p class="note">このタブに追加すると【メール用】タブにも自動で追加されます</p>':''}
    <div class="acts"><button class="btn" data-x="c">キャンセル</button><button class="btn p" data-x="s">${meta.edit?'保存':'追加する'}</button></div>`);
   const root=$('#af');bindForm(root,tab);
@@ -615,7 +614,7 @@ function showConfirm(j,forceTab){
   const nm={'社会人':T_SHAKAI,'大学・行政':T_DAIGAKU,'学生団体':T_DANTAI,'学生個人':T_KOJIN,'演者':T_ENJA,'出店者':T_SHUTEN};
   const tab=[forceTab,nm[j.tab],T_SHAKAI].find(x=>x&&TB[x])||CARD_TABS.find(x=>TB[x]);const {d,ai,chk}=mapCard(tab,j);const more=scan.i<scan.queue.length-1;
   openM(`<h2>内容を確認${scan.queue.length>1?`（${scan.i+1} / ${scan.queue.length}）`:''}</h2>
-   <div class="fl" style="margin-bottom:10px"><label><span>追加先タブ</span>${forceTab?'':'<span class="tg a">✨ AI提案</span>'}</label><select id="ctab">${CARD_TABS.filter(id=>TB[id]).map(id=>`<option value="${id}"${id===tab?' selected':''}>${esc(TB[id].name)}</option>`).join('')}</select></div>
+   <div class="fl" style="margin-bottom:10px"><label><span>追加先タブ</span>${forceTab?'':'<span class="tg a">✨ AI提案</span>'}</label><select id="ctab">${CARD_TABS.filter(id=>TB[id]).map(id=>`<option value="${esc(id)}"${id===tab?' selected':''}>${esc(TB[id].name)}</option>`).join('')}</select></div>
    <form id="af">${formHTML(tab,d,{ai,chk})}</form>
    <p class="note"><span class="tg a">青緑</span>＝AIが読み取った欄　<span class="tg c">黄</span>＝推測なので要確認。どれも直せます。</p>
    <div class="acts"><button class="btn" data-x="re">${more?'スキップ':'撮り直す'}</button><button class="btn p" data-x="add">${more?'追加して次へ':'＋ 追加する'}</button></div>`);
@@ -637,7 +636,7 @@ function done(r){
 function bulkDialog(tab){
   tab=tab||(S.tab==='shukei'||S.tab===T_MAIL?T_SANKA:S.tab);
   openM(`<h2>一斉追加（スプシからコピペ）</h2>
-   <div class="fg"><div class="fl full"><label>追加先タブ</label><select id="btab">${TABS.filter(t=>t.id!==T_MAIL).map(t=>`<option value="${t.id}"${t.id===tab?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+   <div class="fg"><div class="fl full"><label>追加先タブ</label><select id="btab">${TABS.filter(t=>t.id!==T_MAIL).map(t=>`<option value="${esc(t.id)}"${t.id===tab?' selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
    <div class="fl full"><label><span>スプシで行を選んでコピー → ここに貼り付け（CSVでもOK）</span></label><textarea id="btxt" rows="8" style="font-family:ui-monospace,monospace;font-size:13px" placeholder="名前	ふりがな	大学名 …"></textarea></div>
    <label class="full" style="font-size:14px"><input type="checkbox" id="bhead" checked> 1行目は見出し（見出し名で列を自動で合わせる）</label></div>
    <p class="note">列の順番：${esc(TB[tab].f.map(f=>f.k).join('・'))}${TB[tab].mirror?'<br>このタブに追加すると【メール用】にも自動で追加されます':''}</p>
@@ -680,8 +679,19 @@ function bulkPreview(tab,txt,head,map0,grp0,choice0){
 }
 
 /* ---------- CSV ---------- */
+/* ZIP（圧縮なし）を自前で作る：外部ライブラリを使わない */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function makeZip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&65535,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&65535;
+  for(const f of files){const nm=enc.encode(f.name),dt8=enc.encode(f.data),cr=crc32(dt8);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,cr,true);h.setUint32(18,dt8.length,true);h.setUint32(22,dt8.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,nm,dt8);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,cr,true);c.setUint32(20,dt8.length,true);c.setUint32(24,dt8.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,nm);off+=30+nm.length+dt8.length}
+  const cs=cen.reduce((a,b)=>a+(b.byteLength||b.length),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob(parts.concat(cen,[e.buffer]),{type:'application/zip'})}
 function csvOf(tab,rows){const t=TB[tab],cols=t.f.map(f=>f.k).concat(['確認済み','確認日']);
-  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return [cols.map(q).join(',')].concat(rows.map(r=>cols.map(c=>c==='確認済み'?(r.chk?'TRUE':'FALSE'):c==='確認日'?r.chk:(c==='代表'?(r.d[c]?'代表':''):r.d[c])).map(q).join(','))).join('\r\n')}
 function csvDialog(){
   const cur=S.tab==='shukei'||S.all?T_SHAKAI:S.tab,f=filtered().filter(r=>r.tab===cur),all=tabRows(cur);
@@ -697,7 +707,7 @@ function csvDialog(){
     const rg=$('#dlg').querySelector('[name=rg]:checked').value,bom=$('#dlg').querySelector('[name=fm]:checked').value==='x'?'﻿':'';
     const safe=s=>s.replace(/[【】\/]/g,'').replace(/・/g,'_');
     let filename,data,text;
-    if(rg==='all'){if(!window.JSZip){toast('ZIPを作れませんでした');return}const z=new JSZip();TABS.forEach(t=>z.file(`連絡先_${safe(t.name)}_${ymd()}.csv`,bom+csvOf(t.id,tabRows(t.id))));data=await z.generateAsync({type:'blob'});filename=`連絡先_全タブ_${ymd()}.zip`}
+    if(rg==='all'){data=makeZip(TABS.map(t=>({name:`連絡先_${safe(t.name)}_${ymd()}.csv`,data:bom+csvOf(t.id,tabRows(t.id))})));filename=`連絡先_全タブ_${ymd()}.zip`}
     else{text=csvOf(cur,rg==='f'?f:all);data=bom+text;filename=`連絡先_${safe(TB[cur].name)}_${ymd()}.csv`}
     const blob=data instanceof Blob?data:new Blob([data],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);closeM();toast('ダウンロードしました');
     function fallback(){if(!text){toast('この画面ではZIPを保存できません');return}$('#csvOut').innerHTML=`<p class="note">この画面では保存できないため、中身を表示します。コピーしてお使いください。</p><textarea class="inp" rows="6" readonly>${esc(text)}</textarea><div class="acts"><button class="btn" data-x="cp">コピー</button></div>`;
