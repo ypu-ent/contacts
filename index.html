@@ -280,6 +280,7 @@ const TABS=[];const TB={};
 function buildTabs(list){
   TABS.length=0;Object.keys(TB).forEach(k=>delete TB[k]);
   (list||[]).forEach(x=>{
+    if(x.name===T_MAIL)return;   // メール用タブは参加者タブと同じ中身なのでアプリには出さない（スプシには自動で入る）
     const m=META[x.name]||{};
     const f=x.cols.filter(c=>!c.sys&&!c.formula&&!c.hidden).map(c=>{
       let t=TYPE[c.k]||'sugg';const o={};
@@ -627,23 +628,24 @@ async function readCard(){
   const imgs=scan.queue[scan.i];if(scan.url)URL.revokeObjectURL(scan.url);scan.url=URL.createObjectURL(imgs[0]);
   if(scan.abort)scan.abort.abort();const my=scan.abort=new AbortController();
   scan.pending=true;scan.touched=false;scan.tabPick=null;
-  showConfirm({},null,true);
+  showConfirm({},null,true);const t0=Date.now();
   try{
     const b64=await Promise.all(imgs.slice(0,2).map(toJpeg64));
     const j=await api('readCard',{images:b64});
     if(my.signal.aborted||scan.abort!==my||!$('#af'))return;
     scan.pending=false;
-    if(!scan.touched)showConfirm(j.card||{},scan.tabPick||null);else fillCard(j.card||{});
+    const sec=((Date.now()-t0)/1000).toFixed(1);
+    if(!scan.touched)showConfirm(j.card||{},scan.tabPick||null,false,sec);else fillCard(j.card||{},sec);
   }catch(e){
     if(my.signal.aborted||scan.abort!==my)return;scan.pending=false;
     const b=$('#aiBar');if(b){b.className='box warnb aibar';b.textContent='AIで読み取れませんでした：'+errText(e)+'　そのまま手入力で追加できます'}
   }
 }
-function fillCard(j){
+function fillCard(j,sec){
   const root=$('#af'),tab=$('#ctab')&&$('#ctab').value;if(!root||!TB[tab])return;
   const {d,ai,chk}=mapCard(tab,j);let n=0;
   Object.entries(d).forEach(([k,v])=>{if(!ai.has(k))return;const el=root.querySelector(`[name="${CSS.escape(k)}"]`);if(el&&!el.value.trim()&&v){el.value=v;const fl=el.closest('.fl');if(fl)fl.classList.add(chk.has(k)?'chk':'ai');n++}});
-  const b=$('#aiBar');if(b){b.className='box aibar';b.textContent=n?`✨ AIの読み取り結果を空いている欄に入れました（${n}項目）`:'✨ AIの読み取りが終わりました（空いている欄はありませんでした）'}
+  const b=$('#aiBar');if(b){b.className='box aibar';b.textContent=(n?`✨ AIの読み取り結果を空いている欄に入れました（${n}項目）`:'✨ AIの読み取りが終わりました（空いている欄はありませんでした）')+(sec?`　${sec}秒`:'')}
 }
 function mapCard(tab,j){
   const s=v=>String(v||'').trim(),name=[s(j.sei),s(j.mei)].filter(Boolean).join(' ');
@@ -662,12 +664,12 @@ function mapCard(tab,j){
   if(has('主な連絡先'))d['主な連絡先']='名刺';if(has('知り合った人'))d['知り合った人']=S.me;if(has('知り合った場所')&&lsGet('ct_place'))d['知り合った場所']=lsGet('ct_place');
   return {d,ai,chk:un};
 }
-function showConfirm(j,forceTab,pending){
+function showConfirm(j,forceTab,pending,sec){
   const nm={'社会人':T_SHAKAI,'大学・行政':T_DAIGAKU,'学生団体':T_DANTAI,'学生個人':T_KOJIN,'演者':T_ENJA,'出店者':T_SHUTEN};
   const tab=[forceTab,nm[j.tab],T_SHAKAI].find(x=>x&&TB[x])||CARD_TABS.find(x=>TB[x]);const {d,ai,chk}=mapCard(tab,j);const more=scan.i<scan.queue.length-1;
   openM(`<h2>内容を確認${scan.queue.length>1?`（${scan.i+1} / ${scan.queue.length}）`:''}</h2>
    <div class="fl" style="margin-bottom:10px"><label><span>追加先タブ</span>${forceTab?'':'<span class="tg a">✨ AI提案</span>'}</label><select id="ctab">${CARD_TABS.filter(id=>TB[id]).map(id=>`<option value="${esc(id)}"${id===tab?' selected':''}>${esc(TB[id].name)}</option>`).join('')}</select></div>
-   <div class="cfrow"><img class="cfimg" alt="撮影した名刺" src="${scan.url||''}"><div id="aiBar" class="box aibar">${pending?'<span class="spin"></span> AIが読み取り中…　待たずに入力してもOK（空いている欄にあとから入ります）':'✨ AIが読み取りました。内容を確認してください'}</div></div>
+   <div class="cfrow"><img class="cfimg" alt="撮影した名刺" src="${scan.url||''}"><div id="aiBar" class="box aibar">${pending?'<span class="spin"></span> AIが読み取り中…（数秒で自動で入ります）':'✨ AIが読み取りました。内容を確認してください'+(sec?'　'+sec+'秒':'')}</div></div>
    <form id="af">${formHTML(tab,d,{ai,chk})}</form>
    <p class="note"><span class="tg a">青緑</span>＝AIが読み取った欄　<span class="tg c">黄</span>＝推測なので要確認。どれも直せます。</p>
    <div class="acts"><button class="btn" data-x="re">${more?'スキップ':'撮り直す'}</button><button class="btn p" data-x="add">${more?'追加して次へ':'＋ 追加する'}</button></div>`);
